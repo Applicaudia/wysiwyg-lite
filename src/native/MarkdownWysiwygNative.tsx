@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { TextStyle } from 'react-native';
+import type { SelectionRange } from '../core/types';
 import { createMarkdownWysiwyg } from '../components/createMarkdownWysiwyg';
 import type { SurfaceProps } from '../components/createMarkdownWysiwyg';
 import type { InputPrimitiveProps, OverlayPrimitiveProps } from '../components/primitives';
@@ -98,6 +99,27 @@ function NativeInput({
   onFocus,
   onBlur,
 }: InputPrimitiveProps): ReactElement {
+  // Controlled selection is DEFERRED and CLAMPED (Fabric Android crash fix):
+  // applying a selection whose offsets exceed the native Spannable's length
+  // kills the process (setSelection OOB), and on first mount / buffer reloads
+  // the shell's selection state can lead the text the native side holds.
+  // After the text commits, the effect applies the clamped selection once; an
+  // undefined selection prop leaves the platform caret untouched (stock
+  // behavior), exactly like a plain controlled TextInput.
+  const [appliedSelection, setAppliedSelection] = useState<SelectionRange | null>(null);
+  useEffect(() => {
+    const clamped = {
+      start: Math.max(0, Math.min(selection.start, plain.length)),
+      end: Math.max(0, Math.min(selection.end, plain.length)),
+    };
+    const unchanged =
+      appliedSelection !== null &&
+      appliedSelection.start === clamped.start &&
+      appliedSelection.end === clamped.end;
+    if (!unchanged) {
+      setAppliedSelection(clamped);
+    }
+  }, [selection, plain.length, appliedSelection]);
   return (
     <TextInput
       ref={(instance) => {
@@ -114,7 +136,7 @@ function NativeInput({
         })
       }
       onScroll={(event) => onScroll(event.nativeEvent.contentOffset.y)}
-      selection={{ start: selection.start, end: selection.end }}
+      selection={appliedSelection ?? undefined}
       selectionColor={tokens.accentColor ?? DEFAULT_ACCENT_COLOR}
       placeholder={placeholder}
       placeholderTextColor={tokens.placeholderColor}
