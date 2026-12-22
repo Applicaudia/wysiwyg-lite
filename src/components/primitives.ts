@@ -36,6 +36,8 @@ export interface InputPrimitiveProps {
   editable?: boolean | undefined;
   testID?: string | undefined;
   accessibilityLabel?: string | undefined;
+  onFocus: (() => void) | undefined;
+  onBlur: (() => void) | undefined;
 }
 
 export interface OverlayPrimitiveProps {

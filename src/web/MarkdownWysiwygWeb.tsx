@@ -107,6 +107,8 @@ function WebInput({
   editable = true,
   testID,
   accessibilityLabel,
+  onFocus,
+  onBlur,
 }: InputPrimitiveProps): ReactElement {
   const elementRef = useRef<HTMLTextAreaElement | null>(null);
   // The shell's focus() command routes through this handle.
@@ -142,6 +144,8 @@ function WebInput({
       wrap="soft"
       placeholder={placeholder}
       onChange={(event) => onTextChange(event.currentTarget.value)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       onSelect={() => {
         const element = elementRef.current;
         if (element === null) {

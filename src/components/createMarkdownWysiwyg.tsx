@@ -196,6 +196,8 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
             editable={props.editable}
             testID={props.testID}
             accessibilityLabel={props.accessibilityLabel}
+            onFocus={props.onFocus}
+            onBlur={props.onBlur}
           />
         </Surface>
       );

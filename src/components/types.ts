@@ -36,6 +36,9 @@ export interface MarkdownWysiwygProps {
   editable?: boolean | undefined;
   testID?: string | undefined;
   accessibilityLabel?: string | undefined;
+  /** Platform focus events from the input (caret-adjacent UI suppression). */
+  onFocus?: (() => void) | undefined;
+  onBlur?: (() => void) | undefined;
 }
 
 /** Imperative command surface (formatting, caret, insertion, history, focus). */

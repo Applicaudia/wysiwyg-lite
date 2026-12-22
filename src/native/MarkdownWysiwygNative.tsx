@@ -95,6 +95,8 @@ function NativeInput({
   editable = true,
   testID,
   accessibilityLabel,
+  onFocus,
+  onBlur,
 }: InputPrimitiveProps): ReactElement {
   return (
     <TextInput
@@ -117,6 +119,8 @@ function NativeInput({
       placeholder={placeholder}
       placeholderTextColor={tokens.placeholderColor}
       editable={editable}
+      onFocus={onFocus}
+      onBlur={onBlur}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       // The overlay paints the ink; the input text stays invisible so glyphs
