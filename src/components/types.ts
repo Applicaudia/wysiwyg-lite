@@ -29,6 +29,13 @@ export interface MarkdownWysiwygProps {
   /** Placeholder shown while the buffer is empty. */
   placeholder?: string | undefined;
   /**
+   * Bump to force a buffer rebuild from the CURRENT value (echo-guard
+   * restoration: the parent dropped a platform echo and needs the visible
+   * buffer back at the authoritative value without a value change). Rebuilds
+   * synchronously during render and resets history, like a value reload.
+   */
+  reloadKey?: number | undefined;
+  /**
    * Stretch to fill the host container (editor surfaces that own the remaining
    * screen space). Default false: the surface sizes to its content.
    */

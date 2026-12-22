@@ -67,6 +67,16 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       //   same raw value (e.g. the pre-canonicalization string); reloading it
       //   every render would loop. The buffer keeps its canonical content.
       const previousValueRef = useRef(props.value);
+      // Explicit parent-requested rebuild (reloadKey bump): restores the
+      // buffer from the current value without a value change.
+      const previousReloadKeyRef = useRef(props.reloadKey);
+      if (props.reloadKey !== previousReloadKeyRef.current) {
+        historyRef.current = createEditorHistory();
+        const loaded = loadDocument(props.value);
+        setBuffer({ document: loaded.document, emitted: loaded.markdown });
+        setSelection(loaded.document.selection);
+      }
+      previousReloadKeyRef.current = props.reloadKey;
       if (props.value !== previousValueRef.current && props.value !== buffer.emitted) {
         historyRef.current = createEditorHistory();
         const loaded = loadDocument(props.value);
