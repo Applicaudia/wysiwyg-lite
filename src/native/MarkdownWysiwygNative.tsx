@@ -22,12 +22,13 @@ const MONO_PROBE_NARROW = 'i'.repeat(10);
 /** Cell-width comparison tolerance in px (device pixel rounding). */
 const WIDTH_TOLERANCE_PX = 0.5;
 
-function NativeSurface({ tokens, children }: SurfaceProps): ReactElement {
+function NativeSurface({ tokens, children, fillContainer }: SurfaceProps): ReactElement {
   return (
     <View
       style={{
         position: 'relative',
         backgroundColor: tokens.surfaceBackgroundColor ?? 'transparent',
+        ...(fillContainer ? { flex: 1 } : {}),
       }}
     >
       {children}
@@ -35,7 +36,12 @@ function NativeSurface({ tokens, children }: SurfaceProps): ReactElement {
   );
 }
 
-function NativeOverlay({ plain, segments, tokens }: OverlayPrimitiveProps): ReactElement {
+function NativeOverlay({
+  plain,
+  segments,
+  tokens,
+  scrollOffsetY,
+}: OverlayPrimitiveProps): ReactElement {
   return (
     <View
       pointerEvents="none"
@@ -44,6 +50,9 @@ function NativeOverlay({ plain, segments, tokens }: OverlayPrimitiveProps): Reac
         top: 0,
         left: 0,
         right: 0,
+        // Scroll sync: the overlay paints the full buffer above the input, so
+        // it translates against the input's scroll to stay glyph-aligned.
+        transform: [{ translateY: -scrollOffsetY }],
       }}
     >
       <Text
@@ -79,12 +88,20 @@ function NativeInput({
   tokens,
   onTextChange,
   onSelectionChange,
+  onScroll,
+  placeholder,
+  fillContainer,
+  inputRef,
   editable = true,
   testID,
   accessibilityLabel,
 }: InputPrimitiveProps): ReactElement {
   return (
     <TextInput
+      ref={(instance) => {
+        // TextInput.focus() satisfies the shell's focus-handle contract.
+        inputRef.current = instance;
+      }}
       value={plain}
       multiline
       onChangeText={onTextChange}
@@ -94,8 +111,11 @@ function NativeInput({
           end: event.nativeEvent.selection.end,
         })
       }
+      onScroll={(event) => onScroll(event.nativeEvent.contentOffset.y)}
       selection={{ start: selection.start, end: selection.end }}
       selectionColor={tokens.accentColor ?? DEFAULT_ACCENT_COLOR}
+      placeholder={placeholder}
+      placeholderTextColor={tokens.placeholderColor}
       editable={editable}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
@@ -108,6 +128,7 @@ function NativeInput({
         lineHeight: tokens.lineHeight,
         padding: 0,
         textAlignVertical: 'top',
+        ...(fillContainer ? { flex: 1 } : {}),
       }}
     />
   );

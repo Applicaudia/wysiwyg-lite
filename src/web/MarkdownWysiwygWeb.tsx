@@ -35,12 +35,13 @@ function lineHeightStyle(tokens: EditorStyleTokens): string | number | undefined
   return tokens.lineHeight;
 }
 
-function WebSurface({ tokens, children }: SurfaceProps): ReactElement {
+function WebSurface({ tokens, children, fillContainer }: SurfaceProps): ReactElement {
   return (
     <div
       style={{
         position: 'relative',
         backgroundColor: tokens.surfaceBackgroundColor ?? 'transparent',
+        ...(fillContainer ? { height: '100%', display: 'flex', flexDirection: 'column' } : {}),
       }}
     >
       {children}
@@ -48,7 +49,12 @@ function WebSurface({ tokens, children }: SurfaceProps): ReactElement {
   );
 }
 
-function WebOverlay({ plain, segments, tokens }: OverlayPrimitiveProps): ReactElement {
+function WebOverlay({
+  plain,
+  segments,
+  tokens,
+  scrollOffsetY,
+}: OverlayPrimitiveProps): ReactElement {
   const overlayStyle: CSSProperties = {
     position: 'absolute',
     top: 0,
@@ -64,6 +70,9 @@ function WebOverlay({ plain, segments, tokens }: OverlayPrimitiveProps): ReactEl
     color: tokens.textColor ?? 'inherit',
     margin: 0,
     padding: 0,
+    // Scroll sync: the overlay paints the full buffer above the input, so it
+    // translates against the input's scroll to stay glyph-aligned.
+    transform: scrollOffsetY === 0 ? undefined : `translateY(-${scrollOffsetY}px)`,
   };
   return (
     <div aria-hidden style={overlayStyle}>
@@ -91,15 +100,26 @@ function WebInput({
   tokens,
   onTextChange,
   onSelectionChange,
+  onScroll,
+  placeholder,
+  fillContainer,
+  inputRef,
   editable = true,
   testID,
   accessibilityLabel,
 }: InputPrimitiveProps): ReactElement {
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const elementRef = useRef<HTMLTextAreaElement | null>(null);
+  // The shell's focus() command routes through this handle.
+  useEffect(() => {
+    inputRef.current = elementRef.current;
+    return () => {
+      inputRef.current = null;
+    };
+  }, [inputRef]);
   // Controlled selection: sync only when the platform's own selection differs,
   // so the round trip input -> shell -> prop never fights the caret.
   useEffect(() => {
-    const element = inputRef.current;
+    const element = elementRef.current;
     if (element === null) {
       return;
     }
@@ -113,26 +133,29 @@ function WebInput({
   }, [selection]);
   return (
     <textarea
-      ref={inputRef}
+      ref={elementRef}
       data-testid={testID}
       aria-label={accessibilityLabel}
       value={plain}
       disabled={!editable}
       spellCheck={false}
       wrap="soft"
+      placeholder={placeholder}
       onChange={(event) => onTextChange(event.currentTarget.value)}
       onSelect={() => {
-        const element = inputRef.current;
+        const element = elementRef.current;
         if (element === null) {
           return;
         }
         onSelectionChange({ start: element.selectionStart ?? 0, end: element.selectionEnd ?? 0 });
       }}
+      onScroll={(event) => onScroll(event.currentTarget.scrollTop)}
       style={{
         display: 'block',
         width: '100%',
         boxSizing: 'border-box',
         background: 'transparent',
+        ...(fillContainer ? { flex: 1, minHeight: 0 } : {}),
         // The overlay paints the ink; the input must stay invisible so glyphs
         // are never double-painted. Caret and selection colors stay visible.
         color: 'transparent',

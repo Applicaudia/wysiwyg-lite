@@ -17,14 +17,28 @@ export interface MarkdownWysiwygProps {
   styles?: EditorStyleTokens | undefined;
   /** Live selection readback in plain-buffer offsets, kept current by the component. */
   selectionRef?: { current: SelectionRange | null } | undefined;
+  /**
+   * Selection readback callback (plain-buffer offsets): fires on platform
+   * selection changes AND on command-driven selection moves, so reactive
+   * consumers (highlight state, caret-adjacent UI) stay current without
+   * polling the ref.
+   */
+  onSelectionChange?: ((selection: SelectionRange) => void) | undefined;
   /** Extra overlay decorations (e.g. tag underlines), plain-buffer currency. */
   decorations?: DecorationRange[] | undefined;
+  /** Placeholder shown while the buffer is empty. */
+  placeholder?: string | undefined;
+  /**
+   * Stretch to fill the host container (editor surfaces that own the remaining
+   * screen space). Default false: the surface sizes to its content.
+   */
+  fillContainer?: boolean | undefined;
   editable?: boolean | undefined;
   testID?: string | undefined;
   accessibilityLabel?: string | undefined;
 }
 
-/** Imperative command surface (formatting, caret, insertion, history). */
+/** Imperative command surface (formatting, caret, insertion, history, focus). */
 export interface MarkdownWysiwygCommands {
   getSelection(): SelectionRange;
   setSelection(selection: SelectionRange): void;
@@ -37,4 +51,6 @@ export interface MarkdownWysiwygCommands {
   redo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
+  /** Focuses the platform input (focus restore after toolbar/sheet focus steals). */
+  focus(): void;
 }

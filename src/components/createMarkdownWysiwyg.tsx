@@ -30,7 +30,7 @@ import { clampRange, computeRenderSegments } from '../core/ranges';
 import { isDevBuild } from '../core/devMode';
 import type { SelectionRange } from '../core/types';
 import type { EditorStyleTokens } from '../tokens';
-import type { WysiwygPrimitives } from './primitives';
+import type { InputFocusHandle, WysiwygPrimitives } from './primitives';
 import type { MarkdownWysiwygCommands, MarkdownWysiwygProps } from './types';
 
 export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
@@ -47,6 +47,14 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       });
       const [selection, setSelection] = useState<SelectionRange>(buffer.document.selection);
       const historyRef = useRef(createEditorHistory());
+      // Input scroll offset (px): the overlay paints the full buffer, so it
+      // must translate against the input's scroll to stay glyph-aligned.
+      const [scrollOffsetY, setScrollOffsetY] = useState(0);
+      const handleScroll = (offsetY: number): void => {
+        setScrollOffsetY((previous) => (previous === offsetY ? previous : offsetY));
+      };
+      // Focus handle the input primitive registers; routes the focus() command.
+      const inputHandleRef = useRef<InputFocusHandle | null>(null);
 
       // Identity guard (controlled-component contract): the parent NEVER feeds
       // the per-keystroke emit back in. A CHANGED `value` that also differs
@@ -94,6 +102,7 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
         setBuffer({ document: change.document, emitted: change.markdown });
         setSelection(change.document.selection);
         props.onChangeMarkdown(change.markdown);
+        props.onSelectionChange?.(change.document.selection);
       };
 
       const handleTextChange = (text: string): void => {
@@ -105,6 +114,7 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
         const selectionChanged = clamped.start !== selection.start || clamped.end !== selection.end;
         if (selectionChanged) {
           setSelection(clamped);
+          props.onSelectionChange?.(clamped);
         }
       };
 
@@ -122,7 +132,9 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       useImperativeHandle(ref, () => ({
         getSelection: () => selection,
         setSelection: (target: SelectionRange) => {
-          setSelection(clampRange(target, buffer.document.plain.length));
+          const clamped = clampRange(target, buffer.document.plain.length);
+          setSelection(clamped);
+          props.onSelectionChange?.(clamped);
         },
         insertText: (text: string, range?: SelectionRange) => {
           commit(applyInsertion(liveDocument, text, range));
@@ -148,6 +160,9 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
         },
         canUndo: () => historyCanUndo(historyRef.current),
         canRedo: () => historyCanRedo(historyRef.current),
+        focus: () => {
+          inputHandleRef.current?.focus();
+        },
       }));
 
       primitives.useDevFontAssertion(tokens);
@@ -159,15 +174,25 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       );
       const { Surface, Overlay, Input, DevFontProbe } = primitives;
       return (
-        <Surface tokens={tokens}>
+        <Surface tokens={tokens} fillContainer={props.fillContainer === true}>
           {isDevBuild() && DevFontProbe ? <DevFontProbe tokens={tokens} /> : null}
-          <Overlay plain={buffer.document.plain} segments={renderSegments} tokens={tokens} />
+          <Overlay
+            plain={buffer.document.plain}
+            segments={renderSegments}
+            tokens={tokens}
+            scrollOffsetY={scrollOffsetY}
+            fillContainer={props.fillContainer === true}
+          />
           <Input
             plain={buffer.document.plain}
             selection={selection}
             tokens={tokens}
             onTextChange={handleTextChange}
             onSelectionChange={handleSelectionChange}
+            onScroll={handleScroll}
+            placeholder={props.placeholder}
+            fillContainer={props.fillContainer === true}
+            inputRef={inputHandleRef}
             editable={props.editable}
             testID={props.testID}
             accessibilityLabel={props.accessibilityLabel}
@@ -179,4 +204,9 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
   return MarkdownWysiwygImpl;
 }
 
-export type SurfaceProps = { tokens: EditorStyleTokens; children: ReactNode };
+export type SurfaceProps = {
+  tokens: EditorStyleTokens;
+  children: ReactNode;
+  /** Stretch the surface to fill the host container (host-fill editors). */
+  fillContainer: boolean;
+};

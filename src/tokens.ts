@@ -17,6 +17,8 @@ export interface EditorStyleTokens {
   accentColor?: string | undefined;
   /** Editor surface background; undefined = transparent (host shows through). */
   surfaceBackgroundColor?: string | undefined;
+  /** Placeholder ink; undefined = platform default (native placeholder only). */
+  placeholderColor?: string | undefined;
 }
 
 export { DEFAULT_ACCENT_COLOR, DEFAULT_FONT_FAMILY } from './core/tokens';

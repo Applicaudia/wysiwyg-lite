@@ -270,3 +270,63 @@ describe('dev font assertion (web)', () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('MarkdownWysiwygWeb consumer seams (focus, selection callback, placeholder, fill, scroll)', () => {
+  it('exposes focus() on the command ref and focuses the textarea', () => {
+    const ref = createRef<MarkdownWysiwygCommands>();
+    render(<MarkdownWysiwygWeb ref={ref} value="ab" onChangeMarkdown={() => undefined} />);
+    const element = getTextarea();
+    const focusSpy = jest.spyOn(element, 'focus');
+    ref.current?.focus();
+    expect(focusSpy).toHaveBeenCalled();
+  });
+
+  it('reports selection changes through onSelectionChange (platform + command moves)', () => {
+    const selections: SelectionRange[] = [];
+    const ref = createRef<MarkdownWysiwygCommands>();
+    render(
+      <MarkdownWysiwygWeb
+        ref={ref}
+        value="abcd"
+        onChangeMarkdown={() => undefined}
+        onSelectionChange={(next) => selections.push({ ...next })}
+      />,
+    );
+    const element = getTextarea();
+    fireEvent.change(element, { target: { value: 'abcdef' } });
+    // Typing commits a caret move (insertion end) through the callback.
+    expect(selections.at(-1)).toEqual({ start: 6, end: 6 });
+    // A command-driven caret move reports through the same callback.
+    ref.current?.setSelection({ start: 2, end: 4 });
+    expect(selections.at(-1)).toEqual({ start: 2, end: 4 });
+  });
+
+  it('renders the placeholder while the buffer is empty', () => {
+    render(
+      <MarkdownWysiwygWeb
+        value=""
+        onChangeMarkdown={() => undefined}
+        placeholder="Write your notes..."
+      />,
+    );
+    expect(getTextarea().placeholder).toBe('Write your notes...');
+  });
+
+  it('stretches surface and input when fillContainer is set', () => {
+    render(<MarkdownWysiwygWeb value="ab" onChangeMarkdown={() => undefined} fillContainer />);
+    const textarea = getTextarea();
+    expect(textarea.style.flexGrow).toBe('1');
+    // The surface is the textarea's offset parent: stretched via height 100%.
+    const surface = textarea.parentElement as HTMLElement;
+    expect(surface.style.height).toBe('100%');
+  });
+
+  it('translates the overlay against the input scroll offset (scroll sync)', () => {
+    render(<MarkdownWysiwygWeb value="line1\nline2" onChangeMarkdown={() => undefined} />);
+    const textarea = getTextarea();
+    const overlay = textarea.previousElementSibling as HTMLElement;
+    expect(overlay.style.transform).toBe('');
+    fireEvent.scroll(textarea, { target: { scrollTop: 42 } });
+    expect(overlay.style.transform).toBe('translateY(-42px)');
+  });
+});
