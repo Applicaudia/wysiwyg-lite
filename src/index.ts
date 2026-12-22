@@ -3,28 +3,9 @@
  * exported here. The converter + index map are public because consumers scan
  * the EMITTED markdown (tag pipelines, extraction) and map span offsets back
  * to plain-buffer offsets for display.
+ *
+ * The platform entries (platform.ts / platform.native.tsx) carry the SAME
+ * surface with the platform component bound; this root re-exports the web
+ * entry so TypeScript types resolve from the package root.
  */
-
-export { MarkdownWysiwyg } from './platform';
-export type { MarkdownWysiwygCommands, MarkdownWysiwygProps } from './components/types';
-
-export type { EditorStyleTokens } from './tokens';
-export { DEFAULT_ACCENT_COLOR, DEFAULT_FONT_FAMILY } from './tokens';
-
-export {
-  markdownIndexToPlainIndex,
-  markdownToPlainRanges,
-  plainIndexToMarkdownIndex,
-  plainRangesToMarkdown,
-} from './core/markdown';
-export type { MarkdownParseResult } from './core/markdown';
-
-export type {
-  DecorationRange,
-  EditorBuffer,
-  FormatStyle,
-  RenderSegment,
-  SelectionRange,
-  StyleRange,
-  StyledSegment,
-} from './core/types';
+export * from './platform';
