@@ -167,8 +167,9 @@ describe('computeRenderSegments', () => {
       [{ start: 1, end: 3, color: '#ff0000' }],
     );
     expect(segments).toEqual([
+      { start: 0, end: 1, bold: true, italic: false, decorations: [] },
       {
-        start: 0,
+        start: 1,
         end: 2,
         bold: true,
         italic: false,
@@ -176,16 +177,64 @@ describe('computeRenderSegments', () => {
       },
       {
         start: 2,
-        end: 4,
+        end: 3,
         bold: false,
         italic: false,
         decorations: [{ start: 1, end: 3, color: '#ff0000' }],
       },
+      { start: 3, end: 4, bold: false, italic: false, decorations: [] },
     ]);
   });
 
   it('leaves segments without decorations empty', () => {
     const segments = computeRenderSegments('ab', [], [], []);
     expect(segments).toEqual([{ start: 0, end: 2, bold: false, italic: false, decorations: [] }]);
+  });
+
+  it('underlines exactly a decoration range on a plain buffer', () => {
+    const segments = computeRenderSegments('hello world', [], [], [{ start: 3, end: 8 }]);
+    expect(segments).toEqual([
+      { start: 0, end: 3, bold: false, italic: false, decorations: [] },
+      { start: 3, end: 8, bold: false, italic: false, decorations: [{ start: 3, end: 8 }] },
+      { start: 8, end: 11, bold: false, italic: false, decorations: [] },
+    ]);
+  });
+
+  it('keeps two adjacent disjoint decorations as separate spans', () => {
+    const first = { start: 1, end: 3 };
+    const second = { start: 3, end: 6 };
+    const segments = computeRenderSegments('abcdef', [], [], [first, second]);
+    expect(segments).toEqual([
+      { start: 0, end: 1, bold: false, italic: false, decorations: [] },
+      { start: 1, end: 3, bold: false, italic: false, decorations: [first] },
+      { start: 3, end: 6, bold: false, italic: false, decorations: [second] },
+    ]);
+  });
+
+  it('respects boundaries when a decoration overlaps a bold range', () => {
+    const decoration = { start: 4, end: 8 };
+    const segments = computeRenderSegments('abcdefgh', [{ start: 2, end: 6 }], [], [decoration]);
+    expect(segments).toEqual([
+      { start: 0, end: 2, bold: false, italic: false, decorations: [] },
+      { start: 2, end: 4, bold: true, italic: false, decorations: [] },
+      { start: 4, end: 6, bold: true, italic: false, decorations: [decoration] },
+      { start: 6, end: 8, bold: false, italic: false, decorations: [decoration] },
+    ]);
+  });
+
+  it('matches the styled segments byte-for-byte when there are no decorations', () => {
+    const bold = [{ start: 0, end: 2 }];
+    const italic = [{ start: 2, end: 4 }];
+    expect(computeRenderSegments('abcd', bold, italic, [])).toEqual(
+      computeStyledSegments('abcd', bold, italic).map((segment) => ({
+        ...segment,
+        decorations: [],
+      })),
+    );
+  });
+
+  it('drops zero-length decorations without fragmenting plain text', () => {
+    const segments = computeRenderSegments('abcd', [], [], [{ start: 2, end: 2 }]);
+    expect(segments).toEqual([{ start: 0, end: 4, bold: false, italic: false, decorations: [] }]);
   });
 });

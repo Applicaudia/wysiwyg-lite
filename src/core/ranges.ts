@@ -122,20 +122,19 @@ function mapEdgeIntoNewText(
   return prefixLen;
 }
 
-/**
- * Splits the buffer into styled runs at every range boundary, so the overlay
- * renders exactly one element per (bold, italic) combination.
- */
-export function computeStyledSegments(
+function collectBoundaryPoints(ranges: StyleRange[], points: Set<number>): void {
+  for (const range of ranges) {
+    points.add(range.start);
+    points.add(range.end);
+  }
+}
+
+function buildStyledSegments(
   bufferText: string,
   bold: StyleRange[],
   italic: StyleRange[],
+  boundaryPoints: Set<number>,
 ): StyledSegment[] {
-  const boundaryPoints = new Set<number>([0, bufferText.length]);
-  for (const range of [...bold, ...italic]) {
-    boundaryPoints.add(range.start);
-    boundaryPoints.add(range.end);
-  }
   const sorted = Array.from(boundaryPoints)
     .sort((a, b) => a - b)
     .filter((point) => point >= 0 && point <= bufferText.length);
@@ -158,10 +157,30 @@ export function computeStyledSegments(
 }
 
 /**
+ * Splits the buffer into styled runs at every range boundary, so the overlay
+ * renders exactly one element per (bold, italic) combination.
+ */
+export function computeStyledSegments(
+  bufferText: string,
+  bold: StyleRange[],
+  italic: StyleRange[],
+): StyledSegment[] {
+  const boundaryPoints = new Set<number>([0, bufferText.length]);
+  collectBoundaryPoints([...bold, ...italic], boundaryPoints);
+  return buildStyledSegments(bufferText, bold, italic, boundaryPoints);
+}
+
+/**
  * Composes consumer decorations into the styled segments for one overlay
- * render pass. A decoration overlapping a segment underlines that whole
- * segment (coarse composition: decoration hints are visual underlines, not
- * layout-grade marks); the first overlapping decoration wins the color.
+ * render pass. Decoration start/end offsets join the boundary-point set, so a
+ * decoration range is split into its own segment(s) and underlines exactly
+ * itself; surrounding text renders undecorated. Every boundary comes from a
+ * non-empty range edge, which always changes the style or decoration makeup of
+ * an adjacent segment, so no adjacent same-style merging is needed and two
+ * spans underlined by different decorations never collapse into one.
+ * Zero-length decorations are dropped up front (they can never paint and
+ * their edges would needlessly fragment plain text). The first overlapping
+ * decoration wins the color.
  */
 export function computeRenderSegments(
   bufferText: string,
@@ -169,9 +188,14 @@ export function computeRenderSegments(
   italic: StyleRange[],
   decorations: DecorationRange[],
 ): RenderSegment[] {
-  return computeStyledSegments(bufferText, bold, italic).map((segment) => ({
+  const paintableDecorations = decorations.filter(
+    (decoration) => decoration.end > decoration.start,
+  );
+  const boundaryPoints = new Set<number>([0, bufferText.length]);
+  collectBoundaryPoints([...bold, ...italic, ...paintableDecorations], boundaryPoints);
+  return buildStyledSegments(bufferText, bold, italic, boundaryPoints).map((segment) => ({
     ...segment,
-    decorations: decorations.filter(
+    decorations: paintableDecorations.filter(
       (decoration) => decoration.start < segment.end && decoration.end > segment.start,
     ),
   }));
