@@ -9,7 +9,6 @@ import {
   clampRange,
   computeRenderSegments,
   computeStyledSegments,
-  isRangeInBounds,
   normalizeRanges,
   rangeCovers,
   removeSpanFromRanges,
@@ -20,16 +19,6 @@ describe('clampRange', () => {
     expect(clampRange({ start: -5, end: 3 }, 4)).toEqual({ start: 0, end: 3 });
     expect(clampRange({ start: 1, end: 99 }, 4)).toEqual({ start: 1, end: 4 });
     expect(clampRange({ start: 3, end: 1 }, 4)).toEqual({ start: 3, end: 3 });
-  });
-});
-
-describe('isRangeInBounds', () => {
-  it('accepts well-formed ranges and rejects the rest', () => {
-    expect(isRangeInBounds({ start: 0, end: 2 }, 4)).toBe(true);
-    expect(isRangeInBounds({ start: 2, end: 2 }, 4)).toBe(true);
-    expect(isRangeInBounds({ start: -1, end: 2 }, 4)).toBe(false);
-    expect(isRangeInBounds({ start: 2, end: 1 }, 4)).toBe(false);
-    expect(isRangeInBounds({ start: 0, end: 5 }, 4)).toBe(false);
   });
 });
 

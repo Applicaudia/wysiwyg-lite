@@ -18,7 +18,7 @@
  * emit(parse(md)). Golden fixtures pin both the exact cases and stability.
  */
 
-import { requires } from './contracts';
+import { ensures, requires } from './contracts';
 import { normalizeRanges } from './ranges';
 import { BOLD_MARKER, EMPHASIS_CHAR, ESCAPE_CHAR, ITALIC_MARKER } from './tokens';
 import type { StyleRange } from './types';
@@ -87,13 +87,18 @@ export function markdownToPlainRanges(markdown: string): MarkdownParseResult {
     lineStartOffset += line.length + 1;
   }
   finalizeUnclosedMarkers(state, markdown.length);
-  return {
+  const result: MarkdownParseResult = {
     plain: state.plainChars.join(''),
     bold: normalizeRanges(state.bold, state.plainChars.length),
     italic: normalizeRanges(state.italic, state.plainChars.length),
     plainToMarkdown: [...state.sourceOffsets, markdown.length],
     markdownLength: markdown.length,
   };
+  ensures(
+    result.plainToMarkdown.length === result.plain.length + 1,
+    'index map must cover the plain buffer (plain.length + 1 entries)',
+  );
+  return result;
 }
 
 function scanHeadingContent(
@@ -198,6 +203,8 @@ export function plainRangesToMarkdown(
 ): string {
   requires(typeof plain === 'string', 'plain must be a string');
   requires(Array.isArray(bold) && Array.isArray(italic), 'ranges must be arrays');
+  requires(bold.every(isWellFormedRange), 'bold ranges must be well-formed');
+  requires(italic.every(isWellFormedRange), 'italic ranges must be well-formed');
   // Emission event ordering at equal offsets: close italic, close bold, open
   // bold, open italic. Closes sort first so adjacent ranges re-scan cleanly
   // (a `****` run reads as close+open), and a bold-open before an italic-open
@@ -230,6 +237,11 @@ export function plainRangesToMarkdown(
   }
   markdown += escapePlainText(plain.slice(cursor));
   return markdown;
+}
+
+/** A range the emitter can walk: non-negative start, ordered edges. */
+function isWellFormedRange(range: StyleRange): boolean {
+  return range.start >= 0 && range.end >= range.start;
 }
 
 /** Markdown offset for a plain buffer index (end position maps to markdown length). */

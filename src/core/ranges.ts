@@ -9,16 +9,6 @@
 import { checks } from './contracts';
 import type { DecorationRange, RenderSegment, StyleRange, StyledSegment } from './types';
 
-/** True when the range is well-formed and inside [0, textLength]. */
-export function isRangeInBounds(range: StyleRange, textLength: number): boolean {
-  return (
-    range.start >= 0 &&
-    range.end >= range.start &&
-    range.start <= textLength &&
-    range.end <= textLength
-  );
-}
-
 /** Clamps both edges of a range into [0, textLength], preserving order. */
 export function clampRange(range: StyleRange, textLength: number): StyleRange {
   const clampedStart = Math.min(Math.max(range.start, 0), textLength);

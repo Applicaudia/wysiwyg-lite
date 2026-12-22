@@ -13,7 +13,7 @@ This repo is a controlled cross-platform markdown WYSIWYG editor component for R
 - `src/components/`: the shared React component shell consumed by both platforms.
 - `example/`: a minimal RN + RNW app exercising the component. Not published.
 
-**CRITICAL: thin platform mirrors (zero logic duplication).** `src/native/*` and `src/web/*` hold ONLY genuine platform-SDK bindings or diverging runtime primitives (native TextInput behavior vs DOM/contentEditable). Shared orchestration, toggle/retry/offset policies, or identical method forwarding (more than 10 lines) MUST live in a shared `src/core/*` factory/helper taking a minimal platform-bindings struct. Never copy-paste a web mirror into `native/` (or vice versa) as a "mirror". Mirrors must NEVER import from `src/components/` (layering: mirrors are leaves).
+**CRITICAL: thin platform mirrors (zero logic duplication).** `src/native/*` and `src/web/*` hold ONLY genuine platform-SDK bindings or diverging runtime primitives (native TextInput behavior vs DOM/contentEditable). Shared orchestration, toggle/retry/offset policies, or identical method forwarding (more than 10 lines) MUST live in a shared `src/core/*` factory/helper taking a minimal platform-bindings struct. Never copy-paste a web mirror into `native/` (or vice versa) as a "mirror". Mirrors MAY import the shared shell (`src/components/`) and core; NOTHING may import a mirror (mirrors are leaves, reachable only via `platform.ts` / `platform.native.tsx`).
 
 ## Commands
 

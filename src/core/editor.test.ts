@@ -12,6 +12,7 @@ import {
   getFormatsAt,
   loadDocument,
 } from './editor';
+import { PreconditionError } from './contracts';
 import { BOLD_MARKER, ITALIC_MARKER } from './tokens';
 
 describe('loadDocument', () => {
@@ -78,6 +79,23 @@ describe('applyToggleFormat', () => {
     expect(change.document.bold).toEqual([]);
     expect(change.markdown).toBe('word');
   });
+
+  it('a no-op toggle returns the SAME document object and re-emits unchanged markdown', () => {
+    const loaded = loadDocument('a  b');
+    loaded.document.selection = { start: 1, end: 2 };
+    const change = applyToggleFormat(loaded.document, 'bold');
+    expect(change.document).toBe(loaded.document);
+    expect(change.markdown).toBe('a  b');
+  });
+
+  it('a toggle that only MOVES a same-length range is still a change', () => {
+    const loaded = loadDocument('hello world');
+    loaded.document.bold = [{ start: 0, end: 11 }];
+    loaded.document.selection = { start: 0, end: 5 };
+    const change = applyToggleFormat(loaded.document, 'bold');
+    expect(change.document.bold).toEqual([{ start: 5, end: 11 }]);
+    expect(change.markdown).toBe(`hello${BOLD_MARKER} world${BOLD_MARKER}`);
+  });
 });
 
 describe('applyInsertion', () => {
@@ -122,5 +140,15 @@ describe('getFormatsAt', () => {
   it('clamps offsets into the buffer', () => {
     expect(getFormatsAt(loaded.document, -5)).toEqual({ bold: false, italic: false });
     expect(getFormatsAt(loaded.document, 99)).toEqual({ bold: false, italic: false });
+  });
+});
+
+describe('document boundary guards', () => {
+  it('rejects a nullish document on the command paths', () => {
+    const nullish = null as unknown as Parameters<typeof applyTextReplacement>[0];
+    expect(() => applyTextReplacement(nullish, 'next')).toThrow(PreconditionError);
+    expect(() => applyToggleFormat(nullish, 'bold')).toThrow(PreconditionError);
+    expect(() => applyInsertion(nullish, 'XY')).toThrow(PreconditionError);
+    expect(() => getFormatsAt(nullish, 0)).toThrow(PreconditionError);
   });
 });

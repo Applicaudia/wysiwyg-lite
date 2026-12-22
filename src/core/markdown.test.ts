@@ -124,6 +124,18 @@ describe('markdownToPlainRanges', () => {
       PreconditionError,
     );
   });
+
+  it('rejects malformed ranges on emit (negative start, inverted edges)', () => {
+    expect(() => plainRangesToMarkdown('text', [{ start: -1, end: 2 }], [])).toThrow(
+      PreconditionError,
+    );
+    expect(() => plainRangesToMarkdown('text', [{ start: 3, end: 1 }], [])).toThrow(
+      PreconditionError,
+    );
+    expect(() => plainRangesToMarkdown('text', [], [{ start: 0, end: -2 }])).toThrow(
+      PreconditionError,
+    );
+  });
 });
 
 describe('index map queries', () => {

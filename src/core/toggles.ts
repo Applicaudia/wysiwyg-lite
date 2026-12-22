@@ -171,13 +171,3 @@ export function toggleStyle(
     selection: { start: trimmedStart, end: trimmedEnd },
   };
 }
-
-/** Toggles bold over the selection (caret-word expansion applies). */
-export function toggleBold(buffer: EditorBuffer, selection: SelectionRange): ToggleResult {
-  return toggleStyle(buffer, selection, 'bold');
-}
-
-/** Toggles italic over the selection (caret-word expansion applies). */
-export function toggleItalic(buffer: EditorBuffer, selection: SelectionRange): ToggleResult {
-  return toggleStyle(buffer, selection, 'italic');
-}

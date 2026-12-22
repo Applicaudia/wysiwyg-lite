@@ -4,7 +4,7 @@
  * these into state; platform mirrors only bind input/overlay primitives.
  */
 
-import { requires } from './contracts';
+import { requires, requiresNonNullish } from './contracts';
 import { markdownToPlainRanges, plainRangesToMarkdown } from './markdown';
 import { adjustRangesForReplacement, clampRange, rangeCovers } from './ranges';
 import { toggleStyle } from './toggles';
@@ -54,6 +54,7 @@ export function applyTextReplacement(
   nextPlain: string,
   selection?: SelectionRange,
 ): DocumentChange {
+  requiresNonNullish(document, 'document is required');
   requires(typeof nextPlain === 'string', 'nextPlain must be a string');
   const bold = adjustRangesForReplacement(document.plain, nextPlain, document.bold);
   const italic = adjustRangesForReplacement(document.plain, nextPlain, document.italic);
@@ -87,6 +88,7 @@ function spliceCaret(oldText: string, newText: string): SelectionRange {
 
 /** Applies a format toggle (caret-word expansion, per-line rules); selection tracks the content. */
 export function applyToggleFormat(document: EditorDocument, style: FormatStyle): DocumentChange {
+  requiresNonNullish(document, 'document is required');
   const toggled = toggleStyle(document, document.selection, style);
   const nextDocument: EditorDocument = { ...toggled.buffer, selection: toggled.selection };
   // A no-op toggle (no word under the caret) must not touch history (a
@@ -117,6 +119,7 @@ export function applyInsertion(
   text: string,
   range?: SelectionRange,
 ): DocumentChange {
+  requiresNonNullish(document, 'document is required');
   requires(typeof text === 'string', 'text must be a string');
   const target = range ?? document.selection;
   const start = Math.max(0, Math.min(target.start, target.end, document.plain.length));
@@ -132,6 +135,7 @@ export function getFormatsAt(
   document: EditorDocument,
   offset: number,
 ): { bold: boolean; italic: boolean } {
+  requiresNonNullish(document, 'document is required');
   const position = Math.max(0, Math.min(offset, document.plain.length));
   return {
     bold: document.bold.some((range) => rangeCovers(range, position, position)),

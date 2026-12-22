@@ -13,15 +13,15 @@ import { createMarkdownWysiwyg } from '../components/createMarkdownWysiwyg';
 import type { SurfaceProps } from '../components/createMarkdownWysiwyg';
 import type { InputPrimitiveProps, OverlayPrimitiveProps } from '../components/primitives';
 import { isDevBuild } from '../core/devMode';
+import {
+  LAYOUT_WIDTH_TOLERANCE_PX,
+  MONO_PROBE_NARROW,
+  MONO_PROBE_WIDE,
+  PROBE_CELL_GLYPHS,
+  fontProbeWarning,
+} from '../core/fontProbe';
 import { DEFAULT_ACCENT_COLOR, DEFAULT_FONT_FAMILY } from '../core/tokens';
 import type { EditorStyleTokens } from '../tokens';
-
-/** Probe strings for the dev fixed-width assertion (STYLE.md section 2). */
-const PROBE_CELL_GLYPHS = 'M'.repeat(100);
-const MONO_PROBE_WIDE = 'W'.repeat(10);
-const MONO_PROBE_NARROW = 'i'.repeat(10);
-/** Cell-width comparison tolerance in px (device pixel rounding). */
-const WIDTH_TOLERANCE_PX = 0.5;
 
 function NativeSurface({ tokens, children, fillContainer }: SurfaceProps): ReactElement {
   return (
@@ -200,14 +200,10 @@ function NativeDevFontProbe({ tokens }: { tokens: EditorStyleTokens }): ReactEle
     ) {
       return;
     }
-    if (Math.abs(wideRunWidth - narrowRunWidth) > WIDTH_TOLERANCE_PX) {
-      console.warn(
-        `[wysiwyg-lite] "${fontFamily}" is not a fixed-width font on this device (proportional fallback); overlay alignment will drift.`,
-      );
-    } else if (Math.abs(boldCellWidth - regularCellWidth) > WIDTH_TOLERANCE_PX) {
-      console.warn(
-        `[wysiwyg-lite] bold cell width differs from regular cell width for "${fontFamily}"; styled runs will drift.`,
-      );
+    if (Math.abs(wideRunWidth - narrowRunWidth) > LAYOUT_WIDTH_TOLERANCE_PX) {
+      console.warn(fontProbeWarning('proportional', fontFamily, 'device'));
+    } else if (Math.abs(boldCellWidth - regularCellWidth) > LAYOUT_WIDTH_TOLERANCE_PX) {
+      console.warn(fontProbeWarning('boldDrift', fontFamily, 'device'));
     }
   }, [measurements, fontFamily]);
   const record =

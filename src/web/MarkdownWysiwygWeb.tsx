@@ -10,29 +10,19 @@ import { createMarkdownWysiwyg } from '../components/createMarkdownWysiwyg';
 import type { SurfaceProps } from '../components/createMarkdownWysiwyg';
 import type { InputPrimitiveProps, OverlayPrimitiveProps } from '../components/primitives';
 import { isDevBuild } from '../core/devMode';
+import {
+  CANVAS_WIDTH_TOLERANCE_PX,
+  MONO_PROBE_NARROW,
+  MONO_PROBE_WIDE,
+  PROBE_CELL_GLYPHS,
+  PROBE_FONT_SIZE_PX,
+  fontProbeWarning,
+} from '../core/fontProbe';
 import { DEFAULT_ACCENT_COLOR, DEFAULT_FONT_FAMILY } from '../core/tokens';
 import type { EditorStyleTokens } from '../tokens';
 
-/** Probe glyph count for cell-width measurement ('M' x N / N = one cell). */
-const PROBE_CELL_GLYPHS = 'M'.repeat(100);
-/** Distinguish real monospace from proportional fallback: same length, different width. */
-const MONO_PROBE_WIDE = 'W'.repeat(10);
-const MONO_PROBE_NARROW = 'i'.repeat(10);
-/** Cell-width comparison tolerance in px (sub-pixel rounding). */
-const WIDTH_TOLERANCE_PX = 0.01;
-/** Font size used only for the dev probe measurement, in px. */
-const PROBE_FONT_SIZE_PX = 16;
-
 function caretFallbackColor(tokens: EditorStyleTokens): string {
   return tokens.accentColor ?? tokens.textColor ?? DEFAULT_ACCENT_COLOR;
-}
-
-function textFontSize(tokens: EditorStyleTokens): number | undefined {
-  return tokens.fontSize;
-}
-
-function lineHeightStyle(tokens: EditorStyleTokens): string | number | undefined {
-  return tokens.lineHeight;
 }
 
 function WebSurface({ tokens, children, fillContainer }: SurfaceProps): ReactElement {
@@ -65,8 +55,8 @@ function WebOverlay({
     wordBreak: 'normal',
     pointerEvents: 'none',
     fontFamily: tokens.fontFamily ?? DEFAULT_FONT_FAMILY,
-    fontSize: textFontSize(tokens),
-    lineHeight: lineHeightStyle(tokens),
+    fontSize: tokens.fontSize,
+    lineHeight: tokens.lineHeight,
     color: tokens.textColor ?? 'inherit',
     margin: 0,
     padding: 0,
@@ -165,8 +155,8 @@ function WebInput({
         color: 'transparent',
         caretColor: caretFallbackColor(tokens),
         fontFamily: tokens.fontFamily ?? DEFAULT_FONT_FAMILY,
-        fontSize: textFontSize(tokens),
-        lineHeight: lineHeightStyle(tokens),
+        fontSize: tokens.fontSize,
+        lineHeight: tokens.lineHeight,
         border: 'none',
         outline: 'none',
         resize: 'none',
@@ -205,7 +195,7 @@ function measureFontMetrics(fontFamily: string | undefined): FontProbeResult | u
   const wideRunWidth = context.measureText(MONO_PROBE_WIDE).width;
   const narrowRunWidth = context.measureText(MONO_PROBE_NARROW).width;
   return {
-    boldEqualsRegular: Math.abs(boldCellWidth - regularCellWidth) < WIDTH_TOLERANCE_PX,
+    boldEqualsRegular: Math.abs(boldCellWidth - regularCellWidth) < CANVAS_WIDTH_TOLERANCE_PX,
     isMonospace: wideRunWidth === narrowRunWidth,
   };
 }
@@ -223,13 +213,9 @@ function useDevFontAssertion(tokens: EditorStyleTokens): void {
     // Overlay alignment silently depends on column position == buffer offset;
     // warn in dev when the font breaks that invariant (STYLE.md section 2).
     if (!metrics.isMonospace) {
-      console.warn(
-        `[wysiwyg-lite] "${fontFamily ?? DEFAULT_FONT_FAMILY}" is not a fixed-width font on this platform (proportional fallback); overlay alignment will drift.`,
-      );
+      console.warn(fontProbeWarning('proportional', fontFamily ?? DEFAULT_FONT_FAMILY, 'platform'));
     } else if (!metrics.boldEqualsRegular) {
-      console.warn(
-        `[wysiwyg-lite] bold cell width differs from regular cell width for "${fontFamily ?? DEFAULT_FONT_FAMILY}"; styled runs will drift.`,
-      );
+      console.warn(fontProbeWarning('boldDrift', fontFamily ?? DEFAULT_FONT_FAMILY, 'platform'));
     }
   }, [fontFamily]);
 }

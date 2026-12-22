@@ -3,6 +3,7 @@
  * on new edits, depth cap enforced.
  */
 
+import { PreconditionError } from './contracts';
 import {
   MAX_HISTORY_ENTRIES,
   canRedo,
@@ -70,5 +71,12 @@ describe('editor history', () => {
     }
     expect(history.past).toHaveLength(MAX_HISTORY_ENTRIES);
     expect(history.past[0]?.plain).toBe(`edit-${10}`);
+  });
+
+  it('rejects a nullish current snapshot (it would resurface as a null document on redo)', () => {
+    const history = createEditorHistory();
+    const nullish = null as unknown as EditorSnapshot;
+    expect(() => undo(history, nullish)).toThrow(PreconditionError);
+    expect(() => redo(history, nullish)).toThrow(PreconditionError);
   });
 });

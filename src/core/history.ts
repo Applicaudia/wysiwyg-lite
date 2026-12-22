@@ -3,17 +3,14 @@
  * preserved (styles restore with the text they were styled over).
  */
 
-import type { SelectionRange, StyleRange } from './types';
+import { requiresNonNullish } from './contracts';
+import type { EditorDocument } from './editor';
 
 /** Snapshot depth matches the LoopCloser editor history budget (undo depth, not correctness). */
 export const MAX_HISTORY_ENTRIES = 50;
 
-export interface EditorSnapshot {
-  plain: string;
-  bold: StyleRange[];
-  italic: StyleRange[];
-  selection: SelectionRange;
-}
+/** A history entry is exactly the document state (buffer plus selection). */
+export type EditorSnapshot = EditorDocument;
 
 export interface EditorHistory {
   past: EditorSnapshot[];
@@ -47,6 +44,9 @@ export function canRedo(history: EditorHistory): boolean {
  * stack. Returns null when there is nothing to undo (caller keeps state).
  */
 export function undo(history: EditorHistory, current: EditorSnapshot): EditorSnapshot | null {
+  // A nullish current would be pushed onto the redo stack and resurface as a
+  // null document on redo; guard at the history boundary, not at the crash.
+  requiresNonNullish(current, 'current document is required');
   const previous = history.past.pop();
   if (previous === undefined) {
     return null;
@@ -57,6 +57,7 @@ export function undo(history: EditorHistory, current: EditorSnapshot): EditorSna
 
 /** Inverse of undo; returns null when there is nothing to redo. */
 export function redo(history: EditorHistory, current: EditorSnapshot): EditorSnapshot | null {
+  requiresNonNullish(current, 'current document is required');
   const next = history.future.pop();
   if (next === undefined) {
     return null;

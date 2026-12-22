@@ -1,7 +1,7 @@
 /**
  * Lightweight design-by-contract primitives. Boundary validation (parsing,
- * offset checks, untrusted input) NEVER compiles away; the other contracts are
- * developer assertions and may be stripped in release builds by a future
+ * offset checks, untrusted input) NEVER compiles away; the other contracts
+ * are developer assertions and may be stripped in release builds by a future
  * build step.
  */
 
