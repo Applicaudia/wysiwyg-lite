@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a broken round trip, offset drift, or editing misbehavior.
+labels: [bug]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web (React Native Web)
+        - iOS
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: peer-versions
+    attributes:
+      label: Peer versions
+      description: react and react-native (or react-native-web) versions in use.
+      placeholder: react 18.3.1, react-native 0.76.5
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: wysiwyg-lite commit SHA or tag
+      description: The git dependency pin you are consuming.
+      placeholder: abc1234
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Smallest code + SYNTHETIC markdown that shows the problem (never paste real notes).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+      description: What the buffer, emitted markdown, and offsets should be vs what happened.
+    validations:
+      required: true

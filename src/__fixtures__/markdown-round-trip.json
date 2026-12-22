@@ -1,0 +1,217 @@
+[
+  {
+    "name": "simple bold",
+    "markdown": "a **b** c",
+    "expectation": "exact"
+  },
+  {
+    "name": "simple italic",
+    "markdown": "a *b* c",
+    "expectation": "exact"
+  },
+  {
+    "name": "bold+italic combined",
+    "markdown": "x ***bi*** y",
+    "expectation": "exact"
+  },
+  {
+    "name": "adjacent bolds",
+    "markdown": "**a****b**",
+    "expectation": "exact"
+  },
+  {
+    "name": "italic inside bold",
+    "markdown": "**a *b* c**",
+    "expectation": "exact"
+  },
+  {
+    "name": "bold inside italic",
+    "markdown": "*x **y** z*",
+    "expectation": "exact"
+  },
+  {
+    "name": "two bolds in sentence",
+    "markdown": "**a** and **b**",
+    "expectation": "exact"
+  },
+  {
+    "name": "emoji in bold",
+    "markdown": "**🔥x🔥**",
+    "expectation": "exact"
+  },
+  {
+    "name": "emoji plain with bold",
+    "markdown": "👍 **go** 🎯",
+    "expectation": "exact"
+  },
+  {
+    "name": "multiline",
+    "markdown": "l1 **b**\nl2 *i*",
+    "expectation": "exact"
+  },
+  {
+    "name": "multi-paragraph",
+    "markdown": "p1 **b**\n\np2 *i*",
+    "expectation": "exact"
+  },
+  {
+    "name": "newline inside bold",
+    "markdown": "**a\nb**",
+    "expectation": "exact"
+  },
+  {
+    "name": "marker at start",
+    "markdown": "**a**b",
+    "expectation": "exact"
+  },
+  {
+    "name": "marker at end",
+    "markdown": "a**b**",
+    "expectation": "exact"
+  },
+  {
+    "name": "empty",
+    "markdown": "",
+    "expectation": "exact"
+  },
+  {
+    "name": "plain only",
+    "markdown": "just text",
+    "expectation": "exact"
+  },
+  {
+    "name": "cjk",
+    "markdown": "你好 **世界** ok",
+    "expectation": "exact"
+  },
+  {
+    "name": "italic at line ends",
+    "markdown": "*a*\n*b*",
+    "expectation": "exact"
+  },
+  {
+    "name": "escaped star pair",
+    "markdown": "a \\*b\\* c",
+    "expectation": "exact"
+  },
+  {
+    "name": "escaped lone star",
+    "markdown": "2 \\* 3 = 6",
+    "expectation": "exact"
+  },
+  {
+    "name": "escaped backslash",
+    "markdown": "a \\\\b",
+    "expectation": "exact"
+  },
+  {
+    "name": "escaped star then bold",
+    "markdown": "\\*a **b**",
+    "expectation": "exact"
+  },
+  {
+    "name": "unclosed bold",
+    "markdown": "a **b",
+    "expectation": "canonical"
+  },
+  {
+    "name": "lone unpaired star",
+    "markdown": "a * b",
+    "expectation": "canonical"
+  },
+  {
+    "name": "lone quad star",
+    "markdown": "****",
+    "expectation": "canonical"
+  },
+  {
+    "name": "bold then lone star",
+    "markdown": "**a***",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading line",
+    "markdown": "## Notes",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading line level 1",
+    "markdown": "# Release",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading line level 3",
+    "markdown": "### Coaching Lens",
+    "expectation": "canonical"
+  },
+  {
+    "name": "deep heading line",
+    "markdown": "#### Deep Topic",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading no whitespace stays literal",
+    "markdown": "####tag",
+    "expectation": "exact"
+  },
+  {
+    "name": "heading line empty content",
+    "markdown": "## ",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading among paragraphs",
+    "markdown": "Intro\n\n## Discussion\n\nBody text",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading with inline bold content",
+    "markdown": "## **Notes**",
+    "expectation": "canonical"
+  },
+  {
+    "name": "heading with escaped star content",
+    "markdown": "## a \\*b\\* c",
+    "expectation": "canonical"
+  },
+  {
+    "name": "legacy template output",
+    "markdown": "## Discussion\n\n### Commitments and Actions\n- **Strength to use**: patience\n- normal bullet",
+    "expectation": "canonical"
+  },
+  {
+    "name": "multiline per-line toggle shape",
+    "markdown": "**one**\n**two**",
+    "expectation": "exact"
+  },
+  {
+    "name": "surrogate pair in bold",
+    "markdown": "**👍x**",
+    "expectation": "exact"
+  },
+  {
+    "name": "surrogate pair boundary",
+    "markdown": "a **👍** b",
+    "expectation": "exact"
+  },
+  {
+    "name": "marker run of five stars",
+    "markdown": "a *****b",
+    "expectation": "canonical"
+  },
+  {
+    "name": "bold across paragraph break",
+    "markdown": "**a\n\nb**",
+    "expectation": "exact"
+  },
+  {
+    "name": "trailing escape at end of input",
+    "markdown": "a \\",
+    "expectation": "canonical"
+  },
+  {
+    "name": "unclosed italic",
+    "markdown": "a *b",
+    "expectation": "canonical"
+  }
+]

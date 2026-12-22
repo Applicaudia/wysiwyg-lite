@@ -1,0 +1,16 @@
+# Local quality gate: matches CI (format + lint on staged files) and blocks
+# AI attribution trailers in commit messages (Applicaudia convention: humans
+# do merges for attribution). Install with: npx lefthook install
+pre-commit:
+  commands:
+    prettier:
+      glob: '*.{ts,tsx,js,mjs,json,md,yml,yaml,html}'
+      run: npx prettier --check --ignore-unknown {staged_files}
+    eslint:
+      glob: '*.{ts,tsx}'
+      run: npx eslint {staged_files}
+
+commit-msg:
+  commands:
+    block-ai-trailers:
+      run: node scripts/block-ai-trailers.mjs {1}
