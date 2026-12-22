@@ -47,6 +47,14 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       });
       const [selection, setSelection] = useState<SelectionRange>(buffer.document.selection);
       const historyRef = useRef(createEditorHistory());
+      // Same-tick command chains (setSelection then toggleBold in one event
+      // handler) must read fresh state, not the last render's closure: these
+      // refs are written synchronously by every mutation and re-synced each
+      // render (reload paths assign buffer/selection state, which lands here).
+      const bufferRef = useRef(buffer.document);
+      bufferRef.current = buffer.document;
+      const liveSelectionRef = useRef<SelectionRange>(selection);
+      liveSelectionRef.current = selection;
       // Input scroll offset (px): the overlay paints the full buffer, so it
       // must translate against the input's scroll to stay glyph-aligned.
       const [scrollOffsetY, setScrollOffsetY] = useState(0);
@@ -70,18 +78,20 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       // Explicit parent-requested rebuild (reloadKey bump): restores the
       // buffer from the current value without a value change.
       const previousReloadKeyRef = useRef(props.reloadKey);
-      if (props.reloadKey !== previousReloadKeyRef.current) {
+      const rebuildFrom = (value: string): void => {
         historyRef.current = createEditorHistory();
-        const loaded = loadDocument(props.value);
+        const loaded = loadDocument(value);
+        bufferRef.current = loaded.document;
+        liveSelectionRef.current = loaded.document.selection;
         setBuffer({ document: loaded.document, emitted: loaded.markdown });
         setSelection(loaded.document.selection);
+      };
+      if (props.reloadKey !== previousReloadKeyRef.current) {
+        rebuildFrom(props.value);
       }
       previousReloadKeyRef.current = props.reloadKey;
       if (props.value !== previousValueRef.current && props.value !== buffer.emitted) {
-        historyRef.current = createEditorHistory();
-        const loaded = loadDocument(props.value);
-        setBuffer({ document: loaded.document, emitted: loaded.markdown });
-        setSelection(loaded.document.selection);
+        rebuildFrom(props.value);
       }
       previousValueRef.current = props.value;
 
@@ -108,7 +118,9 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       }, [selectionRef, selection]);
 
       const commit = (change: ReturnType<typeof applyTextReplacement>): void => {
-        recordSnapshot(historyRef.current, buffer.document);
+        recordSnapshot(historyRef.current, bufferRef.current);
+        bufferRef.current = change.document;
+        liveSelectionRef.current = change.document.selection;
         setBuffer({ document: change.document, emitted: change.markdown });
         setSelection(change.document.selection);
         props.onChangeMarkdown(change.markdown);
@@ -120,9 +132,12 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       };
 
       const handleSelectionChange = (next: SelectionRange): void => {
-        const clamped = clampRange(next, buffer.document.plain.length);
-        const selectionChanged = clamped.start !== selection.start || clamped.end !== selection.end;
+        const clamped = clampRange(next, bufferRef.current.plain.length);
+        const selectionChanged =
+          clamped.start !== liveSelectionRef.current.start ||
+          clamped.end !== liveSelectionRef.current.end;
         if (selectionChanged) {
+          liveSelectionRef.current = clamped;
           setSelection(clamped);
           props.onSelectionChange?.(clamped);
         }
@@ -131,39 +146,47 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
       const restore = (snapshot: EditorSnapshot): void => {
         const document: EditorDocument = { ...snapshot };
         const markdown = emitDocument(document);
+        bufferRef.current = document;
+        liveSelectionRef.current = document.selection;
         setBuffer({ document, emitted: markdown });
         setSelection(document.selection);
         props.onChangeMarkdown(markdown);
+        props.onSelectionChange?.(document.selection);
       };
 
-      // Commands always operate on the document with the LIVE selection merged
-      // in (buffer.document.selection is only refreshed on load/reload/toggle).
-      const liveDocument = { ...buffer.document, selection };
+      // Commands always operate on the document with the LIVE selection
+      // merged in, read through the synchronous refs so same-tick chains see
+      // fresh state.
+      const liveDocument = (): EditorDocument => ({
+        ...bufferRef.current,
+        selection: liveSelectionRef.current,
+      });
       useImperativeHandle(ref, () => ({
-        getSelection: () => selection,
+        getSelection: () => liveSelectionRef.current,
         setSelection: (target: SelectionRange) => {
-          const clamped = clampRange(target, buffer.document.plain.length);
+          const clamped = clampRange(target, bufferRef.current.plain.length);
+          liveSelectionRef.current = clamped;
           setSelection(clamped);
           props.onSelectionChange?.(clamped);
         },
         insertText: (text: string, range?: SelectionRange) => {
-          commit(applyInsertion(liveDocument, text, range));
+          commit(applyInsertion(liveDocument(), text, range));
         },
         toggleBold: () => {
-          commit(applyToggleFormat(liveDocument, 'bold'));
+          commit(applyToggleFormat(liveDocument(), 'bold'));
         },
         toggleItalic: () => {
-          commit(applyToggleFormat(liveDocument, 'italic'));
+          commit(applyToggleFormat(liveDocument(), 'italic'));
         },
-        getFormatsAt: (offset: number) => getFormatsAt(buffer.document, offset),
+        getFormatsAt: (offset: number) => getFormatsAt(bufferRef.current, offset),
         undo: () => {
-          const restored = historyUndo(historyRef.current, buffer.document);
+          const restored = historyUndo(historyRef.current, bufferRef.current);
           if (restored !== null) {
             restore(restored);
           }
         },
         redo: () => {
-          const restored = historyRedo(historyRef.current, buffer.document);
+          const restored = historyRedo(historyRef.current, bufferRef.current);
           if (restored !== null) {
             restore(restored);
           }
