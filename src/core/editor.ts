@@ -8,7 +8,7 @@ import { requires } from './contracts';
 import { markdownToPlainRanges, plainRangesToMarkdown } from './markdown';
 import { adjustRangesForReplacement, clampRange, rangeCovers } from './ranges';
 import { toggleStyle } from './toggles';
-import type { EditorBuffer, FormatStyle, SelectionRange } from './types';
+import type { EditorBuffer, FormatStyle, SelectionRange, StyleRange } from './types';
 
 /** The document state the component owns: buffer plus current selection. */
 export interface EditorDocument extends EditorBuffer {
@@ -89,7 +89,26 @@ function spliceCaret(oldText: string, newText: string): SelectionRange {
 export function applyToggleFormat(document: EditorDocument, style: FormatStyle): DocumentChange {
   const toggled = toggleStyle(document, document.selection, style);
   const nextDocument: EditorDocument = { ...toggled.buffer, selection: toggled.selection };
+  // A no-op toggle (no word under the caret) must not touch history (a
+  // snapshot would drop the redo stack) nor emit.
+  if (
+    nextDocument.plain === document.plain &&
+    sameRanges(nextDocument.bold, document.bold) &&
+    sameRanges(nextDocument.italic, document.italic) &&
+    nextDocument.selection.start === document.selection.start &&
+    nextDocument.selection.end === document.selection.end
+  ) {
+    return { document, markdown: emitDocument(document) };
+  }
   return { document: nextDocument, markdown: emitDocument(nextDocument) };
+}
+
+/** Order-sensitive range equality (note-sized buffers; runs are short). */
+function sameRanges(a: StyleRange[], b: StyleRange[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((range, index) => range.start === b[index]?.start && range.end === b[index]?.end)
+  );
 }
 
 /** Inserts plain text at the selection (or at an explicit range); paste is plain text by design. */

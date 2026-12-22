@@ -173,10 +173,20 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
           commit(applyInsertion(liveDocument(), text, range));
         },
         toggleBold: () => {
-          commit(applyToggleFormat(liveDocument(), 'bold'));
+          const before = liveDocument();
+          const change = applyToggleFormat(before, 'bold');
+          // applyToggleFormat returns the ORIGINAL document on a no-op: skip
+          // the commit so a stray press cannot drop the redo stack or emit.
+          if (change.document !== before) {
+            commit(change);
+          }
         },
         toggleItalic: () => {
-          commit(applyToggleFormat(liveDocument(), 'italic'));
+          const before = liveDocument();
+          const change = applyToggleFormat(before, 'italic');
+          if (change.document !== before) {
+            commit(change);
+          }
         },
         getFormatsAt: (offset: number) => getFormatsAt(bufferRef.current, offset),
         undo: () => {
@@ -196,6 +206,7 @@ export function createMarkdownWysiwyg(primitives: WysiwygPrimitives) {
         focus: () => {
           inputHandleRef.current?.focus();
         },
+        getPlainText: () => bufferRef.current.plain,
       }));
 
       primitives.useDevFontAssertion(tokens);

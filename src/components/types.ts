@@ -63,4 +63,12 @@ export interface MarkdownWysiwygCommands {
   canRedo(): boolean;
   /** Focuses the platform input (focus restore after toolbar/sheet focus steals). */
   focus(): void;
+  /**
+   * The component's ACTUAL plain buffer. Consumers must read plain text from
+   * here, never by re-parsing emitted markdown: text typed or pasted into the
+   * buffer can contain characters the converter would interpret as markup
+   * (a typed "# " heading line) that the emitter passes through verbatim, so
+   * a parse of the emitted markdown diverges from the buffer.
+   */
+  getPlainText(): string;
 }
